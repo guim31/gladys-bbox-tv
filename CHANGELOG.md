@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
 ### Added
 
 - Bbox TV integration: follows the Bbox Miami TV decoder of Bouygues Telecom through its local Bbox
@@ -22,3 +24,6 @@ the notes of the version's GitHub Release.
 - Scene triggers **Channel changed** and **Application opened**; scene actions **Show a message on
   the TV** and **Start an application**.
 - English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-bbox-tv/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-bbox-tv/releases/tag/v1.0.0
