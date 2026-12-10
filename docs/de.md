@@ -1,0 +1,146 @@
+# Bbox TV
+
+Verfolge den TV-Decoder **Bbox Miami** von Bouygues Telecom in Gladys: den
+Live-Sender, die App auf dem Bildschirm und die Lautstärke. Gladys kann die
+Lautstärke einstellen, den Ton stummschalten, eine App starten, eine Nachricht
+auf dem TV zeigen und den Decoder einschalten (Wake-on-LAN).
+
+Die Integration nutzt die lokale **Bbox-API** des Decoders, die Bouygues
+Telecom für die Entwickler seines BboxLab-Programms dokumentiert hat
+(`http://<Decoder>:8080/api.bbox.lan/v0`). Nicht zu verwechseln mit der
+Internet-Box Bbox: Für die Box gibt es die Integration **Bbox**.
+
+> **Ohne das Gerät entwickelt: Rückmeldungen willkommen.** Die Antworten des
+> Decoders stammen aus den offiziellen SDKs von Bouygues Telecom und aus einem
+> Open-Source-Client, der an einer echten Bbox Miami getestet wurde. Sag uns,
+> wie es mit deiner funktioniert:
+> [github.com/guim31/gladys-bbox-tv/issues](https://github.com/guim31/gladys-bbox-tv/issues).
+
+## Voraussetzungen
+
+- Ein **Bbox-Miami**-Decoder (Android TV) im selben lokalen Netzwerk wie
+  Gladys. Neuere Decoder (Bbox 4K, Bbox TV 4K HDR) bieten diese API vielleicht
+  nicht an: Die Aktion „Decoder testen“ sagt es dir.
+- Gladys 5.3 oder neuer.
+- Optional: die **MAC-Adresse** des Decoders, um ihn aus Gladys einzuschalten.
+- Optional: eine **App ID** und ein **App Secret** der Bbox-API, falls dein
+  Decoder sie verlangt (siehe unten).
+
+## Konfiguration
+
+- **Adresse des Decoders**: seine IP-Adresse, zu finden in der Oberfläche
+  deiner Bbox (verbundene Geräte). Reserviere sie in der Bbox, damit sie sich
+  nicht ändert. **Lass sie leer**, und Gladys sucht den Decoder im Netzwerk
+  (mDNS); der Installationsbildschirm fragt nach diesem Netzwerkzugriff.
+- **MAC-Adresse des Decoders**: optional, um den Decoder per Wake-on-LAN
+  einzuschalten (auch danach fragt der Installationsbildschirm). Das Format ist
+  egal (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`).
+- **App ID** und **App Secret**: optional. Die Bbox-API war für Entwickler mit
+  Zugangsdaten von Bouygues Telecom geöffnet: Die Integration holt dann ein
+  Token aus der Bouygues-Cloud (`api.bbox.fr`) und öffnet eine Sitzung auf dem
+  Decoder. Ohne sie spricht die Integration direkt mit dem Decoder. Lehnt er ab
+  („App ID und App Secret nötig“), sind die Zugangsdaten erforderlich.
+- **Leseintervall**: wie oft der Decoder gelesen wird, von 5 Sekunden bis 1
+  Minute (standardmäßig 10 Sekunden). Ein Lesevorgang sind drei kleine Anfragen
+  im lokalen Netzwerk.
+- **Sprache der Namen**: die Namen der Funktionen (beim Hinzufügen des Geräts
+  festgelegt) und die Texte der Integration.
+
+Dann **Decoder testen**: Er antwortet mit dem Sender oder der App auf dem
+Bildschirm und der Lautstärke, oder sagt, was nicht stimmt.
+
+## Geräte
+
+Ein Gerät pro Decoder, im Tab Erkennung. Seine Funktionen:
+
+- **Ein/Aus**: 1, wenn der Decoder im Netzwerk antwortet. Einschalten sendet
+  ein Wake-on-LAN-Paket (MAC-Adresse nötig). Die Bbox-API kann den Decoder nicht
+  in den Standby schalten: Ausschalten wird abgelehnt, nutze seine
+  Fernbedienung.
+- **Sendernummer**: die Nummer des Live-Senders, 0 wenn keiner läuft (Menü,
+  Replay, eine App). Nur lesbar: Die API kann den Sender nicht wechseln.
+- **Sender**: der Name des Live-Senders, sonst die App auf dem Bildschirm.
+- **App**: die App im Vordergrund („BBOX TV“ auf den Live-Sendern, Netflix,
+  YouTube…).
+- **Lautstärke**: von 0 bis 100, einstellbar.
+- **Lauter** und **Leiser**: je 5 Stufen.
+- **Stumm**: setzt die Lautstärke auf 0 und stellt beim nächsten Mal die
+  vorherige wieder her.
+
+Ein Decoder, der nicht mehr antwortet, ist nach zwei Lesevorgängen **aus**, und
+sein Badge zeigt „nicht erreichbar“.
+
+## Widgets
+
+### Bbox TV
+
+Der Status des Decoders, der Sender oder die App auf dem Bildschirm, die
+Lautstärke und die Tasten **Leiser**, **Lauter** und **Stumm**. Solange der
+Decoder aus ist, sendet **Einschalten** das Wake-on-LAN-Paket, wenn eine
+MAC-Adresse eingetragen ist (eine Einstellung blendet die Taste aus).
+
+### Bbox-Apps
+
+Vier Tasten, die eine App starten. Schreib ihre Namen in die Einstellungen, wie
+auf dem Startbildschirm der Bbox (Groß-/Kleinschreibung und Akzente egal):
+standardmäßig Netflix, YouTube, france.tv und ARTE. Die App auf dem Bildschirm
+ist abgehakt; ein Name, den der Decoder nicht kennt, steht unter den Tasten.
+
+## Szenen-Auslöser
+
+- **Sender gewechselt**: Der Decoder hat auf einen anderen Live-Sender
+  gewechselt. Filter: der Decoder, die Sendernummer. Variablen: Name des
+  Decoders, Sendernummer, Sender, Nummer des vorherigen Senders, vorheriger
+  Sender.
+- **App geöffnet**: Eine App kommt in den Vordergrund. Filter: der Decoder, der
+  genaue Name der App. Variablen: Name des Decoders, App, Android-Paket.
+
+Der erste Lesevorgang nach einem Start ist kein Ereignis.
+
+## Szenen-Aktionen
+
+- **Nachricht auf dem TV zeigen**: eine kurze Nachricht über dem Bild (höchstens
+  200 Zeichen).
+- **App starten**: über ihren Namen, wie auf dem Startbildschirm der Bbox.
+  Ausgabe: die gestartete App.
+
+Um die Lautstärke in einer Szene einzustellen, nutze „Gerät steuern“ auf der
+Funktion **Lautstärke**.
+
+## Szenen-Beispiele
+
+- Es klingelt: **Nachricht auf dem TV zeigen** „Jemand ist an der Tür“.
+- Filmabend: Wenn **App geöffnet** Netflix ist, das Licht dimmen.
+- Nachrichten um 20 Uhr: Wenn **Sender gewechselt** auf Sender 1 geht, die
+  Lautstärke auf 30 setzen.
+
+## Fehlerbehebung
+
+- **Antwortet nicht (aus oder falsche Adresse)**: Prüfe die Adresse und ob der
+  Decoder an ist. Ein im Netzwerk gefundener Decoder wird erneut gesucht, wenn
+  er nicht mehr antwortet (neue IP-Adresse).
+- **Antwortet, aber nicht mit der Bbox-API**: Etwas anderes antwortet unter
+  dieser Adresse und diesem Port, oder der Decoder bietet die API nicht an
+  (neuere Modelle).
+- **Verweigert den Zugriff: App ID und App Secret nötig**: Der Decoder verlangt
+  eine Sitzung; trag die Zugangsdaten ein.
+- **Kein Token von Bouygues Telecom**: Die Zugangsdaten sind falsch, oder die
+  Bouygues-Cloud antwortet nicht.
+- **Einschalten bewirkt nichts**: Wake-on-LAN braucht meist einen per Ethernet
+  angeschlossenen Decoder mit aktiviertem „Netzwerk-Standby“.
+- Mehr Details: Starte die Integration mit `LOG_LEVEL=debug`.
+
+## Einschränkungen
+
+- **Keine Fernbedienungstasten, kein Senderwechsel, kein Standby**: Die
+  Bbox-API hat nichts davon. Die Bbox Miami ist ein Android-TV-Decoder: Die
+  Integration **Android TV Remote** im Gladys-Store sendet die Tasten der
+  Fernbedienung (Sender, Pfeile, Standby) über das Android-TV-Protokoll und
+  funktioniert neben dieser.
+- Der Ein/Aus-Status bedeutet „antwortet im Netzwerk“: Ein Decoder im leichten
+  Standby kann noch antworten und als an erscheinen.
+- Ein Decoder pro Installation.
+- App ID und App Secret vergibt Bouygues Telecom: Die Integration kann sie
+  nicht bereitstellen.
+- Nicht mit Bouygues Telecom verbunden. Bbox ist eine Marke von Bouygues
+  Telecom.

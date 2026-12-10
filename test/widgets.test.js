@@ -1,77 +1,138 @@
+// -----------------------------------------------------------------------------
+// The two widgets: contents within the core vocabulary and budget (the SDK's
+// validateWidgetContent), the check mark on the app on screen, what a tap
+// does, and failures shown in red.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { FakeBbox, URL_1, createAll, createWorld, decoderOf } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options) {
+  const w = await createWorld(options);
+  t.after(() => w.app.stop());
+  return { ...w, decoder: decoderOf(w) };
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(w, key, settings = {}, language = 'en') {
+  const ack = await w.fake.widgetGet(key, { settings, language });
+  assert.equal(ack.success, true, ack.error);
+  const { content: data } = ack.data;
+  assert.deepEqual(validateWidgetContent(data), [], JSON.stringify(data));
+  return data;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
+const buttons = (data) => data.components.filter((c) => c.type === 'button');
+const rows = (data) => data.components.find((c) => c.type === 'status').items;
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('remote: state, screen, volume and the volume buttons', async (t) => {
+  const w = await world(t);
+  const data = await content(w, 'remote', {}, 'fr');
+  assert.deepEqual(
+    rows(data).map((row) => [row.label, row.value]),
+    [
+      ['Bbox TV 192.0.2.30', 'Allumé'],
+      ['À l’écran', 'TF1'],
+      ['Volume', 50],
+    ],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  assert.deepEqual(
+    buttons(data).map((b) => [b.label, b.action.key]),
+    [
+      ['Volume −', 'volume_down'],
+      ['Volume +', 'volume_up'],
+      ['Muet', 'mute'],
+    ],
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('remote: the name given in Gladys, and "Turn on" when off with a MAC address', async (t) => {
+  const w = await world(t, {
+    config: { decoder_address: '192.0.2.30', mac_address: 'aa:bb:cc:dd:ee:0f' },
+  });
+  await createAll(w);
+  const [device] = w.fake.discoveredDevices;
+  await w.fake.deviceUpdated({ ...device, name: 'Salon' });
+  w.decoder.online = false;
+  await w.hub.pollAll();
+  await w.hub.pollAll();
+  const data = await content(w, 'remote');
+  assert.deepEqual(
+    rows(data).map((row) => [row.label, row.value]),
+    [['Salon', 'Off']],
+  );
+  assert.deepEqual(
+    buttons(data).map((b) => b.action.key),
+    ['power', 'volume_down', 'volume_up', 'mute'],
+  );
+  const hidden = await content(w, 'remote', { hide_power: true });
+  assert.equal(buttons(hidden)[0].action.key, 'volume_down');
+  const ack = await w.fake.widgetAction('remote', 'power');
+  assert.equal(ack.success, true, ack.error);
+  assert.match(ack.data.message.en, /Wake-on-LAN sent/);
+});
+
+test('remote: the buttons change the volume, a silent decoder fails in red', async (t) => {
+  const w = await world(t);
+  const up = await w.fake.widgetAction('remote', 'volume_up');
+  assert.equal(up.success, true, up.error);
+  assert.equal(w.decoder.volume, 55);
+  assert.equal(up.data.message.fr, 'Volume 55.');
+  const mute = await w.fake.widgetAction('remote', 'mute');
+  assert.equal(mute.data.message.en, 'Sound muted.');
+  const back = await w.fake.widgetAction('remote', 'mute');
+  assert.equal(back.data.message.en, 'Volume 55.');
+  w.decoder.online = false;
+  const failed = await w.fake.widgetAction('remote', 'volume_down');
+  assert.equal(failed.success, false);
+  assert.match(failed.error.fr, /ne répond pas/);
+  const unknown = await w.fake.widgetAction('remote', 'nope');
+  assert.equal(unknown.success, false);
+});
+
+test('apps: four buttons, the app on screen checked, unknown names said', async (t) => {
+  const w = await world(t, {
+    decoders: { [URL_1]: new FakeBbox({ foreground: 'com.google.android.youtube.tv' }) },
+  });
+  const data = await content(w, 'apps');
+  assert.deepEqual(
+    buttons(data).map((b) => [b.label, b.icon, b.action.key]),
+    [
+      ['Netflix', 'play', 'app_1'],
+      ['YouTube', 'check-circle', 'app_2'],
+      ['france.tv', 'play', 'app_3'],
+      ['ARTE', 'play', 'app_4'],
+    ],
+  );
+  const custom = await content(w, 'apps', { app_1: 'gulli', app_4: 'Molotov' }, 'fr');
+  assert.deepEqual(
+    buttons(custom).map((b) => b.label),
+    ['Gulli', 'YouTube', 'france.tv'],
+  );
+  assert.match(
+    custom.components.find((c) => c.type === 'text').text,
+    /Absentes du décodeur : Molotov/,
+  );
+  const ack = await w.fake.widgetAction('apps', 'app_1', { name: 'gulli' });
+  assert.equal(ack.success, true, ack.error);
+  assert.equal(w.decoder.foreground, 'com.ldf.gulli.view');
+  assert.equal(ack.data.message.en, 'Gulli started.');
+});
+
+test('apps: nothing known while the decoder never answered', async (t) => {
+  const w = await world(t, { decoders: {} });
+  const data = await content(w, 'apps');
+  assert.equal(buttons(data).length, 0);
+  const ack = await w.fake.widgetAction('apps', 'app_1', { name: 'Netflix' });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /does not answer/);
+});
+
+test('no decoder found: the widgets say what to do', async (t) => {
+  const w = await world(t, { config: { decoder_address: '' } });
+  for (const key of ['remote', 'apps']) {
+    const data = await content(w, key);
+    assert.match(data.components[0].text, /No Bbox decoder yet/);
+  }
 });

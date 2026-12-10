@@ -1,67 +1,146 @@
-# Template de démonstration
+# Bbox TV
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez le décodeur TV **Bbox Miami** de Bouygues Telecom depuis Gladys : la
+chaîne en direct, l'application à l'écran et le volume. Gladys peut régler le
+volume, couper le son, lancer une application, afficher un message sur la TV et
+allumer le décodeur (Wake-on-LAN).
 
-## Ce que vous obtenez
+L'intégration utilise l'**API Bbox** locale du décodeur, celle que Bouygues
+Telecom a documentée pour les développeurs de son programme BboxLab
+(`http://<décodeur>:8080/api.bbox.lan/v0`). À ne pas confondre avec la box
+internet Bbox : pour la box, voyez l'intégration **Bbox**.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+> **Développée sans le matériel : vos retours sont les bienvenus.** Les
+> réponses du décodeur viennent des SDK officiels de Bouygues Telecom et d'un
+> client open source testé sur une vraie Bbox Miami. Dites-nous comment elle se
+> comporte avec la vôtre :
+> [github.com/guim31/gladys-bbox-tv/issues](https://github.com/guim31/gladys-bbox-tv/issues).
+
+## Prérequis
+
+- Un décodeur **Bbox Miami** (Android TV), sur le même réseau local que Gladys.
+  Les décodeurs plus récents (Bbox 4K, Bbox TV 4K HDR) peuvent ne pas proposer
+  cette API : l'action « Tester le décodeur » le dit.
+- Gladys 5.3 ou plus récent.
+- Facultatif : l'**adresse MAC** du décodeur, pour l'allumer depuis Gladys.
+- Facultatif : un **App ID** et un **App Secret** de l'API Bbox, si votre
+  décodeur les exige (voir plus bas).
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+- **Adresse du décodeur** : son adresse IP, visible dans l'interface de votre
+  Bbox (appareils connectés). Réservez-la dans la Bbox pour qu'elle ne change
+  pas. **Laissez-la vide** et Gladys cherche le décodeur sur le réseau (mDNS) ;
+  l'écran d'installation demande cet accès au réseau.
+- **Adresse MAC du décodeur** : facultative, pour allumer le décodeur par
+  Wake-on-LAN (l'écran d'installation demande aussi cet accès). Le format est
+  libre (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`).
+- **App ID** et **App Secret** : facultatifs. L'API Bbox était ouverte aux
+  développeurs avec des identifiants fournis par Bouygues Telecom :
+  l'intégration obtient alors un jeton du cloud de Bouygues (`api.bbox.fr`) et
+  ouvre une session sur le décodeur. Sans eux, l'intégration parle directement
+  au décodeur. S'il refuse (« App ID et App Secret nécessaires »), les
+  identifiants sont indispensables.
+- **Intervalle de lecture** : fréquence de lecture du décodeur, de 5 secondes à
+  1 minute (10 secondes par défaut). Une lecture, ce sont trois petites
+  requêtes sur le réseau local.
+- **Langue des noms** : les noms des fonctionnalités (figés à l'ajout de
+  l'appareil) et les textes envoyés par l'intégration.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Puis **Tester le décodeur** : il répond avec la chaîne ou l'application à
+l'écran et le volume, ou dit ce qui ne va pas.
 
-## Actions
+## Appareils
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Un appareil par décodeur, dans l'onglet Découverte. Ses fonctionnalités :
 
-## Scènes
+- **Marche** : 1 quand le décodeur répond sur le réseau. L'allumer envoie un
+  paquet Wake-on-LAN (adresse MAC nécessaire). L'API Bbox ne permet pas de
+  mettre le décodeur en veille : l'éteindre est refusé, utilisez sa
+  télécommande.
+- **Numéro de chaîne** : le numéro de la chaîne en direct, 0 s'il n'y en a pas
+  (menu, replay, une application). En lecture seule : l'API ne permet pas de
+  changer de chaîne.
+- **Chaîne** : le nom de la chaîne en direct, sinon l'application à l'écran.
+- **Application** : l'application au premier plan (« BBOX TV » sur les chaînes
+  en direct, Netflix, YouTube…).
+- **Volume** : de 0 à 100, réglable.
+- **Monter le volume** et **Baisser le volume** : 5 crans chacun.
+- **Muet** : met le volume à 0, et rend le volume précédent la fois suivante.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Un décodeur qui ne répond plus est **éteint** après deux lectures, et son
+badge indique « injoignable ».
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## Widgets
 
-## Tableau de bord
+### Bbox TV
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+L'état du décodeur, la chaîne ou l'application à l'écran, le volume, et les
+boutons **Volume −**, **Volume +** et **Muet**. Quand le décodeur est éteint,
+**Allumer** envoie le paquet Wake-on-LAN, si une adresse MAC est configurée
+(un réglage le masque).
+
+### Applications Bbox
+
+Quatre boutons qui lancent une application. Écrivez leurs noms dans les
+réglages, comme sur l'accueil de la Bbox (majuscules et accents indifférents) :
+Netflix, YouTube, france.tv et ARTE par défaut. L'application à l'écran est
+cochée ; un nom que le décodeur ne connaît pas est signalé sous les boutons.
+
+## Déclencheurs de scène
+
+- **Chaîne changée** : le décodeur est passé sur une autre chaîne en direct.
+  Filtres : le décodeur, le numéro de chaîne. Variables : nom du décodeur,
+  numéro de chaîne, chaîne, numéro de la chaîne précédente, chaîne précédente.
+- **Application ouverte** : une application passe au premier plan. Filtres :
+  le décodeur, le nom exact de l'application. Variables : nom du décodeur,
+  application, paquet Android.
+
+La première lecture après un démarrage n'est pas un événement.
+
+## Actions de scène
+
+- **Afficher un message sur la TV** : un court message par-dessus l'image (200
+  caractères au plus).
+- **Lancer une application** : par son nom, comme sur l'accueil de la Bbox.
+  Sortie : l'application lancée.
+
+Pour régler le volume dans une scène, utilisez « Contrôler un appareil » sur la
+fonctionnalité **Volume**.
+
+## Exemples de scènes
+
+- On sonne : **Afficher un message sur la TV** « Quelqu'un sonne à la porte ».
+- Soirée film : quand **Application ouverte** vaut Netflix, baisser les
+  lumières.
+- Journal de 20 h : quand **Chaîne changée** passe sur la chaîne 1, mettre le
+  volume à 30.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Ne répond pas (éteint, ou mauvaise adresse)** : vérifiez l'adresse, et que
+  le décodeur est allumé. Un décodeur trouvé sur le réseau est recherché de
+  nouveau quand il ne répond plus (nouvelle adresse IP).
+- **Répond, mais pas avec l'API Bbox** : autre chose répond à cette adresse et
+  ce port, ou le décodeur ne propose pas l'API (modèles récents).
+- **Refuse l'accès : App ID et App Secret nécessaires** : le décodeur exige une
+  session ; saisissez les identifiants.
+- **Pas de jeton de Bouygues Telecom** : les identifiants sont faux, ou le
+  cloud de Bouygues ne répond pas.
+- **Allumer ne fait rien** : le Wake-on-LAN demande le plus souvent un décodeur
+  branché en Ethernet, avec sa « veille réseau » activée.
+- Plus de détails : lancez l'intégration avec `LOG_LEVEL=debug`.
+
+## Limites
+
+- **Ni touches de télécommande, ni changement de chaîne, ni veille** : l'API
+  Bbox n'en a pas. La Bbox Miami est un décodeur Android TV : l'intégration
+  **Android TV Remote** du store de Gladys envoie les touches de la
+  télécommande (chaînes, flèches, veille) par le protocole Android TV, et
+  fonctionne à côté de celle-ci.
+- L'état de marche, c'est « répond sur le réseau » : un décodeur en veille
+  légère peut encore répondre, et paraître allumé.
+- Un seul décodeur par installation.
+- L'App ID et l'App Secret sont fournis par Bouygues Telecom : l'intégration
+  ne peut pas les fournir.
+- Sans lien avec Bouygues Telecom. Bbox est une marque de Bouygues Telecom.

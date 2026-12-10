@@ -1,147 +1,467 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Bbox TV",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Bbox Miami TV decoder (Bouygues Telecom): channel, app, volume, messages on the TV.",
+    "fr": "Décodeur Bbox Miami (Bouygues Telecom) : chaîne, application, volume, messages à l'écran.",
+    "de": "Bbox-Miami-Decoder (Bouygues Telecom): Sender, App, Lautstärke, Nachrichten auf dem TV.",
+    "es": "Decodificador Bbox Miami (Bouygues Telecom): canal, aplicación, volumen, mensajes en la TV."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-bbox-tv:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-bbox-tv/main/cover.png",
+  "categories": ["multimedia"],
+  "countries": ["FR"],
+  "transports": ["local"],
+  "network_discovery": [
+    {
+      "type": "mdns",
+      "service": "_http._tcp"
+    }
+  ],
+  "network_wake": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Bbox decoder",
+        "fr": "Votre décodeur Bbox",
+        "de": "Dein Bbox-Decoder",
+        "es": "Su decodificador Bbox"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Bbox Miami decoder on the same network as Gladys, read through its local Bbox API. Leave the address empty to find it on the network. Developed without the hardware: feedback welcome.",
+        "fr": "Décodeur Bbox Miami sur le même réseau que Gladys, lu par son API Bbox locale. Laissez l'adresse vide pour le trouver sur le réseau. Développée sans le matériel : vos retours sont les bienvenus.",
+        "de": "Bbox-Miami-Decoder im selben Netzwerk wie Gladys, gelesen über seine lokale Bbox-API. Lass die Adresse leer, um ihn im Netzwerk zu finden. Ohne das Gerät entwickelt: Rückmeldungen willkommen.",
+        "es": "Decodificador Bbox Miami en la misma red que Gladys, leído mediante su API Bbox local. Deje la dirección vacía para buscarlo en la red. Desarrollada sin el aparato: sus comentarios son bienvenidos."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-bbox-tv/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup and limits",
+            "fr": "Réglages et limites",
+            "de": "Einrichtung und Grenzen",
+            "es": "Ajustes y límites"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "decoder_address",
+      "type": "string",
+      "label": {
+        "en": "Decoder address",
+        "fr": "Adresse du décodeur",
+        "de": "Adresse des Decoders",
+        "es": "Dirección del decodificador"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "placeholder": {
+        "en": "e.g. 192.168.1.20",
+        "fr": "ex. 192.168.1.20",
+        "de": "z. B. 192.168.1.20",
+        "es": "p. ej. 192.168.1.20"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
       "required": false,
-      "default": "celsius",
+      "default": "",
+      "description": {
+        "en": "IP address of the decoder (Bbox interface, connected devices). Empty: found on the network.",
+        "fr": "Adresse IP du décodeur (interface de la Bbox, appareils connectés). Vide : trouvé sur le réseau.",
+        "de": "IP-Adresse des Decoders (Bbox-Oberfläche, verbundene Geräte). Leer: im Netzwerk gesucht.",
+        "es": "Dirección IP del decodificador (interfaz de la Bbox, equipos conectados). Vacío: se busca en la red."
+      }
+    },
+    {
+      "key": "mac_address",
+      "type": "string",
+      "label": {
+        "en": "Decoder MAC address",
+        "fr": "Adresse MAC du décodeur",
+        "de": "MAC-Adresse des Decoders",
+        "es": "Dirección MAC del decodificador"
+      },
+      "placeholder": {
+        "en": "e.g. AA:BB:CC:DD:EE:FF",
+        "fr": "ex. AA:BB:CC:DD:EE:FF",
+        "de": "z. B. AA:BB:CC:DD:EE:FF",
+        "es": "p. ej. AA:BB:CC:DD:EE:FF"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "Optional. To turn the decoder on from Gladys (Wake-on-LAN).",
+        "fr": "Facultative. Pour allumer le décodeur depuis Gladys (Wake-on-LAN).",
+        "de": "Optional. Um den Decoder aus Gladys einzuschalten (Wake-on-LAN).",
+        "es": "Opcional. Para encender el decodificador desde Gladys (Wake-on-LAN)."
+      }
+    },
+    {
+      "key": "app_id",
+      "type": "string",
+      "label": {
+        "en": "App ID (Bbox API)",
+        "fr": "App ID (API Bbox)",
+        "de": "App ID (Bbox-API)",
+        "es": "App ID (API Bbox)"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "Optional. Developer credentials given by Bouygues Telecom, if your decoder asks for them.",
+        "fr": "Facultatif. Identifiants développeur fournis par Bouygues Telecom, si votre décodeur les exige.",
+        "de": "Optional. Entwickler-Zugangsdaten von Bouygues Telecom, falls dein Decoder sie verlangt.",
+        "es": "Opcional. Credenciales de desarrollador de Bouygues Telecom, si su decodificador las exige."
+      }
+    },
+    {
+      "key": "app_secret",
+      "type": "secret",
+      "label": {
+        "en": "App Secret (Bbox API)",
+        "fr": "App Secret (API Bbox)",
+        "de": "App Secret (Bbox-API)",
+        "es": "App Secret (API Bbox)"
+      },
+      "required": false,
+      "description": {
+        "en": "Optional. Goes with the App ID.",
+        "fr": "Facultatif. Va avec l'App ID.",
+        "de": "Optional. Gehört zur App ID.",
+        "es": "Opcional. Va con el App ID."
+      }
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Reading interval",
+        "fr": "Intervalle de lecture",
+        "de": "Leseintervall",
+        "es": "Intervalo de lectura"
+      },
+      "description": {
+        "en": "How often the decoder is read: the delay of the channel and volume updates.",
+        "fr": "Fréquence de lecture du décodeur : le délai des mises à jour de chaîne et de volume.",
+        "de": "Wie oft der Decoder gelesen wird: die Verzögerung der Sender- und Lautstärkeänderungen.",
+        "es": "Con qué frecuencia se lee el decodificador: el retraso de los cambios de canal y volumen."
+      },
+      "required": false,
+      "default": "10",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "5",
+          "label": {
+            "en": "5 seconds",
+            "fr": "5 secondes",
+            "de": "5 Sekunden",
+            "es": "5 segundos"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Of the features (fixed when the device is added) and of the texts sent by the integration.",
+        "fr": "Des fonctionnalités (figés à l'ajout de l'appareil) et des textes envoyés par l'intégration.",
+        "de": "Der Funktionen (beim Hinzufügen des Geräts festgelegt) und der Texte der Integration.",
+        "es": "De las funciones (fijados al añadir el dispositivo) y de los textos enviados por la integración."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the decoder",
+        "fr": "Tester le décodeur",
+        "de": "Decoder testen",
+        "es": "Probar el decodificador"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "channel_changed",
+      "label": {
+        "en": "Channel changed",
+        "fr": "Chaîne changée",
+        "de": "Sender gewechselt",
+        "es": "Canal cambiado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The Bbox decoder switched to another live channel.",
+        "fr": "Le décodeur Bbox est passé sur une autre chaîne en direct.",
+        "de": "Der Bbox-Decoder hat auf einen anderen Live-Sender gewechselt.",
+        "es": "El decodificador Bbox ha cambiado a otro canal en directo."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: any decoder.",
+            "fr": "Vide : n'importe quel décodeur.",
+            "de": "Leer: jeder Decoder.",
+            "es": "Vacío: cualquier decodificador."
+          },
+          "required": false
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "channel",
+          "type": "number",
+          "label": {
+            "en": "Channel number",
+            "fr": "Numéro de chaîne",
+            "de": "Sendernummer",
+            "es": "Número de canal"
+          },
+          "min": 1,
+          "max": 9999,
+          "description": {
+            "en": "Empty: any channel.",
+            "fr": "Vide : n'importe quelle chaîne.",
+            "de": "Leer: jeder Sender.",
+            "es": "Vacío: cualquier canal."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "decoder",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Decoder name",
+            "fr": "Nom du décodeur",
+            "de": "Name des Decoders",
+            "es": "Nombre del decodificador"
+          }
+        },
+        {
+          "key": "channel",
+          "type": "number",
+          "label": {
+            "en": "Channel number",
+            "fr": "Numéro de chaîne",
+            "de": "Sendernummer",
+            "es": "Número de canal"
+          }
+        },
+        {
+          "key": "channel_name",
+          "type": "string",
+          "label": {
+            "en": "Channel",
+            "fr": "Chaîne",
+            "de": "Sender",
+            "es": "Canal"
+          }
+        },
+        {
+          "key": "previous_channel",
+          "type": "number",
+          "label": {
+            "en": "Previous channel number",
+            "fr": "Numéro de la chaîne précédente",
+            "de": "Nummer des vorherigen Senders",
+            "es": "Número del canal anterior"
+          }
+        },
+        {
+          "key": "previous_channel_name",
+          "type": "string",
+          "label": {
+            "en": "Previous channel",
+            "fr": "Chaîne précédente",
+            "de": "Vorheriger Sender",
+            "es": "Canal anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "app_opened",
+      "label": {
+        "en": "Application opened",
+        "fr": "Application ouverte",
+        "de": "App geöffnet",
+        "es": "Aplicación abierta"
+      },
+      "description": {
+        "en": "An application comes to the foreground on the Bbox decoder (Netflix, YouTube, the TV…).",
+        "fr": "Une application passe au premier plan sur le décodeur Bbox (Netflix, YouTube, la TV…).",
+        "de": "Eine App kommt auf dem Bbox-Decoder in den Vordergrund (Netflix, YouTube, das TV…).",
+        "es": "Una aplicación pasa a primer plano en el decodificador Bbox (Netflix, YouTube, la TV…)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: any decoder.",
+            "fr": "Vide : n'importe quel décodeur.",
+            "de": "Leer: jeder Decoder.",
+            "es": "Vacío: cualquier decodificador."
+          },
+          "required": false
+        },
+        {
+          "key": "application",
+          "type": "string",
+          "label": {
+            "en": "Application",
+            "fr": "Application",
+            "de": "App",
+            "es": "Aplicación"
+          },
+          "description": {
+            "en": "Empty: any application. Else its exact name, as on the Bbox home screen.",
+            "fr": "Vide : n'importe quelle application. Sinon son nom exact, comme sur l'accueil de la Bbox.",
+            "de": "Leer: jede App. Sonst der genaue App-Name, wie auf dem Startbildschirm der Bbox.",
+            "es": "Vacío: cualquier aplicación. Si no, su nombre exacto, como en el inicio de la Bbox."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "decoder",
+          "type": "string",
+          "label": {
+            "en": "Decoder name",
+            "fr": "Nom du décodeur",
+            "de": "Name des Decoders",
+            "es": "Nombre del decodificador"
+          }
+        },
+        {
+          "key": "application",
+          "type": "string",
+          "label": {
+            "en": "Application",
+            "fr": "Application",
+            "de": "App",
+            "es": "Aplicación"
+          }
+        },
+        {
+          "key": "package",
+          "type": "string",
+          "label": {
+            "en": "Android package",
+            "fr": "Paquet Android",
+            "de": "Android-Paket",
+            "es": "Paquete Android"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "show_message",
+      "label": {
+        "en": "Show a message on the TV",
+        "fr": "Afficher un message sur la TV",
+        "de": "Nachricht auf dem TV zeigen",
+        "es": "Mostrar un mensaje en la TV"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Shows a short message over the picture of the Bbox decoder.",
+        "fr": "Affiche un court message par-dessus l'image du décodeur Bbox.",
+        "de": "Zeigt eine kurze Nachricht über dem Bild des Bbox-Decoders.",
+        "es": "Muestra un mensaje corto sobre la imagen del decodificador Bbox."
       },
       "timeout_seconds": 15,
       "fields": [
@@ -149,29 +469,267 @@
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: the decoder of the configuration.",
+            "fr": "Vide : le décodeur de la configuration.",
+            "de": "Leer: der Decoder der Konfiguration.",
+            "es": "Vacío: el decodificador de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Nachricht",
+            "es": "Mensaje"
+          },
+          "placeholder": {
+            "en": "Someone is at the door",
+            "fr": "Quelqu'un sonne à la porte",
+            "de": "Jemand ist an der Tür",
+            "es": "Alguien llama a la puerta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "launch_app",
+      "label": {
+        "en": "Start an application",
+        "fr": "Lancer une application",
+        "de": "App starten",
+        "es": "Iniciar una aplicación"
+      },
+      "description": {
+        "en": "Starts an application of the Bbox decoder by its name.",
+        "fr": "Lance une application du décodeur Bbox par son nom.",
+        "de": "Startet eine App des Bbox-Decoders über ihren Namen.",
+        "es": "Inicia una aplicación del decodificador Bbox por su nombre."
+      },
+      "timeout_seconds": 15,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: the decoder of the configuration.",
+            "fr": "Vide : le décodeur de la configuration.",
+            "de": "Leer: der Decoder der Konfiguration.",
+            "es": "Vacío: el decodificador de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "application",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Application",
+            "fr": "Application",
+            "de": "App",
+            "es": "Aplicación"
+          },
+          "placeholder": {
+            "en": "e.g. Netflix",
+            "fr": "ex. Netflix",
+            "de": "z. B. Netflix",
+            "es": "p. ej. Netflix"
+          },
+          "description": {
+            "en": "Its name, as on the Bbox home screen (case and accents do not matter).",
+            "fr": "Son nom, comme sur l'accueil de la Bbox (majuscules et accents indifférents).",
+            "de": "Der Name der App, wie auf dem Startbildschirm der Bbox (Groß-/Kleinschreibung egal).",
+            "es": "Su nombre, como en el inicio de la Bbox (mayúsculas y acentos indiferentes)."
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "application",
+          "type": "string",
+          "label": {
+            "en": "Application",
+            "fr": "Application",
+            "de": "App",
+            "es": "Aplicación"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "remote",
+      "label": {
+        "en": "Bbox TV",
+        "fr": "Bbox TV",
+        "de": "Bbox TV",
+        "es": "Bbox TV"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Channel or app on screen, volume, volume −/+ and mute buttons, turn on.",
+        "fr": "Chaîne ou application à l'écran, volume, boutons volume −/+ et muet, allumage.",
+        "de": "Sender oder App, Lautstärke, Tasten Lauter/Leiser und Stumm, Einschalten.",
+        "es": "Canal o aplicación en pantalla, volumen, botones volumen −/+ y silencio, encendido."
+      },
+      "icon": "tv",
+      "action_timeout_seconds": 15,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: the decoder of the configuration.",
+            "fr": "Vide : le décodeur de la configuration.",
+            "de": "Leer: der Decoder der Konfiguration.",
+            "es": "Vacío: el decodificador de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "hide_power",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the Turn on button",
+            "fr": "Masquer le bouton Allumer",
+            "de": "Taste Einschalten ausblenden",
+            "es": "Ocultar el botón Encender"
+          }
+        }
+      ]
+    },
+    {
+      "key": "apps",
+      "label": {
+        "en": "Bbox applications",
+        "fr": "Applications Bbox",
+        "de": "Bbox-Apps",
+        "es": "Aplicaciones Bbox"
+      },
+      "description": {
+        "en": "Four application buttons for the Bbox decoder, the one on screen checked.",
+        "fr": "Quatre boutons d'applications du décodeur Bbox, celle à l'écran cochée.",
+        "de": "Vier App-Tasten für den Bbox-Decoder, die laufende ist abgehakt.",
+        "es": "Cuatro botones de aplicaciones del decodificador Bbox, la de la pantalla marcada."
+      },
+      "icon": "grid",
+      "action_timeout_seconds": 15,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Bbox decoder",
+            "fr": "Décodeur Bbox",
+            "de": "Bbox-Decoder",
+            "es": "Decodificador Bbox"
+          },
+          "description": {
+            "en": "Empty: the decoder of the configuration.",
+            "fr": "Vide : le décodeur de la configuration.",
+            "de": "Leer: der Decoder der Konfiguration.",
+            "es": "Vacío: el decodificador de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "app_1",
+          "type": "string",
+          "label": {
+            "en": "Application 1",
+            "fr": "Application 1",
+            "de": "App 1",
+            "es": "Aplicación 1"
+          },
+          "description": {
+            "en": "Its name, as on the Bbox home screen.",
+            "fr": "Son nom, comme sur l'accueil de la Bbox.",
+            "de": "Der Name der App, wie auf dem Startbildschirm der Bbox.",
+            "es": "Su nombre, como en el inicio de la Bbox."
+          },
+          "required": false,
+          "default": "Netflix"
+        },
+        {
+          "key": "app_2",
+          "type": "string",
+          "label": {
+            "en": "Application 2",
+            "fr": "Application 2",
+            "de": "App 2",
+            "es": "Aplicación 2"
+          },
+          "description": {
+            "en": "Its name, as on the Bbox home screen.",
+            "fr": "Son nom, comme sur l'accueil de la Bbox.",
+            "de": "Der Name der App, wie auf dem Startbildschirm der Bbox.",
+            "es": "Su nombre, como en el inicio de la Bbox."
+          },
+          "required": false,
+          "default": "YouTube"
+        },
+        {
+          "key": "app_3",
+          "type": "string",
+          "label": {
+            "en": "Application 3",
+            "fr": "Application 3",
+            "de": "App 3",
+            "es": "Aplicación 3"
+          },
+          "description": {
+            "en": "Its name, as on the Bbox home screen.",
+            "fr": "Son nom, comme sur l'accueil de la Bbox.",
+            "de": "Der Name der App, wie auf dem Startbildschirm der Bbox.",
+            "es": "Su nombre, como en el inicio de la Bbox."
+          },
+          "required": false,
+          "default": "france.tv"
+        },
+        {
+          "key": "app_4",
+          "type": "string",
+          "label": {
+            "en": "Application 4",
+            "fr": "Application 4",
+            "de": "App 4",
+            "es": "Aplicación 4"
+          },
+          "description": {
+            "en": "Its name, as on the Bbox home screen.",
+            "fr": "Son nom, comme sur l'accueil de la Bbox.",
+            "de": "Der Name der App, wie auf dem Startbildschirm der Bbox.",
+            "es": "Su nombre, como en el inicio de la Bbox."
+          },
+          "required": false,
+          "default": "ARTE"
+        }
+      ]
     }
   ]
 }
