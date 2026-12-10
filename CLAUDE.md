@@ -32,17 +32,45 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every SDK handler on the hub (shared with the tests)
+src/hub.js                        the decoder: discovery, timer, states, scene events, commands
+src/devices.js                    the Gladys device: features, names, states of a snapshot
+src/bbox/client.js                Bbox API client (local REST + optional token/session)
+src/bbox/model.js                 parsers of the API answers, application lookup
+src/bbox/http.js                  the one function that talks to the network (test seam)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/texts.js                      user-facing texts (four languages), ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and test/helpers/fakeBbox.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
+
+## The Bbox API (this integration)
+
+- Local REST API of the Bbox Miami decoder: `http://<decoder>:8080/api.bbox.lan/v0`, announced in
+  mDNS as an `_http._tcp` service named "Bboxapi" (BboxLab SDKs). Used: `GET /media`,
+  `GET|POST /userinterface/volume`, `GET /applications`, `POST /applications/<package>`,
+  `POST /userinterface/toast`. Commands answer `204 No Content`.
+- Security of the official SDKs: App ID / App Secret → `POST https://api.bbox.fr/v1.3/security/token`
+  (204, `x-token`, `x-token-validity` in ms since 1970) → `POST /security/sessionId` `{ token }` (204,
+  `x-sessionid`) → header `x-sessionid` on every call. The credentials are optional: without them the
+  calls go without a session, and a 401/403 is reported as "App ID and App Secret needed".
+- **No remote keys, no channel change, no standby** in the API: the BboxLab iOS SDK declares
+  `PUT /userinterface/remotecontroller/key` but documents it as not implemented. Do not add them on a
+  guess; the Android TV Remote integration covers the keys.
+- `GET /media` without a live channel answers `mediaState: "stop"`, `positionId: "0"` and the title
+  "Unable to get current live media": never show that title. On a channel, the foreground app is
+  `com.ifeelsmart.smartui` ("BBOX TV").
+- The app names carry non-breaking spaces: `parseApplications` normalizes them.
+- "Power" is "answers on the network" (two missed readings → off). Turning on is Wake-on-LAN through
+  the core (`network_wake: true`), turning off is refused with an ActionFailure.
+- Failures of commands, actions and widget buttons throw `ActionFailure` (multi-language message,
+  shown in red); only real successes are returned.
+- Developed without the hardware: the fixtures are the real answers of
+  `bertrandmartel/bboxapi-stb` (MIT), see `test/fixtures/bbox/README.md`.
 
 ## Rules
 

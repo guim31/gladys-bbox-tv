@@ -1,61 +1,143 @@
-# Demo Devices Template
+# Bbox TV
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Follow the **Bbox Miami** TV decoder of Bouygues Telecom from Gladys: the live
+channel, the application on screen and the volume. Gladys can change the
+volume, mute the sound, start an application, show a message on the TV and turn
+the decoder on (Wake-on-LAN).
 
-## What you get
+The integration uses the local **Bbox API** of the decoder, the one Bouygues
+Telecom documented for the developers of its BboxLab program
+(`http://<decoder>:8080/api.bbox.lan/v0`). Not to be confused with the Bbox
+internet box: for the box, see the **Bbox** integration.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+> **Developed without the hardware: feedback welcome.** The answers of the
+> decoder come from the official Bouygues Telecom SDKs and from an open source
+> client tested on a real Bbox Miami. Tell us how it works with yours:
+> [github.com/guim31/gladys-bbox-tv/issues](https://github.com/guim31/gladys-bbox-tv/issues).
+
+## Requirements
+
+- A **Bbox Miami** decoder (Android TV), on the same local network as Gladys.
+  The newer decoders (Bbox 4K, Bbox TV 4K HDR) may not offer this API: the
+  "Test the decoder" action tells.
+- Gladys 5.3 or later.
+- Optional: the **MAC address** of the decoder, to turn it on from Gladys.
+- Optional: an **App ID** and an **App Secret** of the Bbox API, if your decoder
+  requires them (see below).
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- **Decoder address**: its IP address, found in the interface of your Bbox
+  (connected devices). Reserve it in the Bbox so it does not change. **Leave
+  it empty** and Gladys looks for the decoder on the network (mDNS); the
+  install screen asks for this network access.
+- **Decoder MAC address**: optional, to turn the decoder on by Wake-on-LAN (the
+  install screen asks for this access too). The format does not matter
+  (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`).
+- **App ID** and **App Secret**: optional. The Bbox API was opened to
+  developers with credentials given by Bouygues Telecom: the integration then
+  gets a token from the Bouygues cloud (`api.bbox.fr`) and opens a session on
+  the decoder. Without them, the integration talks to the decoder directly. If
+  the decoder refuses ("App ID and App Secret needed"), credentials are
+  required.
+- **Reading interval**: how often the decoder is read, from 5 seconds to 1
+  minute (10 seconds by default). One reading is three small requests on the
+  local network.
+- **Language of the names**: the names of the features (fixed when the device
+  is added) and the texts the integration sends.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Then **Test the decoder**: it answers with the channel or the application on
+screen and the volume, or says what is wrong.
 
-## Actions
+## Devices
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+One device per decoder, in the Discovery tab. Its features:
 
-## Scenes
+- **Power**: 1 when the decoder answers on the network. Turning it on sends a
+  Wake-on-LAN packet (MAC address needed). The Bbox API cannot put the decoder
+  in standby: turning it off is refused, use its remote.
+- **Channel number**: the number of the live channel, 0 when there is none
+  (menu, replay, an application). Read only: the API cannot change the channel.
+- **Channel**: the name of the live channel, else the application on screen.
+- **Application**: the application in the foreground ("BBOX TV" on the live
+  channels, Netflix, YouTube…).
+- **Volume**: from 0 to 100, can be set.
+- **Volume up** and **Volume down**: 5 steps each.
+- **Mute**: sets the volume to 0, and gives the previous volume back the next
+  time.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+A decoder that stops answering is **off** after two readings, and its badge
+shows "unreachable".
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Widgets
 
-## Dashboard
+### Bbox TV
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The decoder state, the channel or the application on screen, the volume, and
+the **Volume −**, **Volume +** and **Mute** buttons. While the decoder is off,
+**Turn on** sends the Wake-on-LAN packet, when a MAC address is configured
+(a setting hides it). Settings also hide the volume buttons and Mute.
+
+### Bbox applications
+
+Four buttons that start an application. Write their names in the settings, as
+on the home screen of the Bbox (case and accents do not matter): Netflix,
+YouTube, france.tv and ARTE by default. The application on screen is checked; a
+name the decoder does not know is listed under the buttons.
+
+## Scene triggers
+
+- **Channel changed**: the decoder switched to another live channel. Filters:
+  the decoder, the channel number. Variables: decoder name, channel number,
+  channel, previous channel number, previous channel.
+- **Application opened**: an application comes to the foreground. Filters: the
+  decoder, the exact name of the application. Variables: decoder name,
+  application, Android package. The Android TV launcher does not count.
+
+The first reading after a start is not an event.
+
+## Scene actions
+
+- **Show a message on the TV**: a short message over the picture (200
+  characters at most).
+- **Start an application**: by its name, as on the home screen of the Bbox.
+  Output: the application started.
+
+To set the volume in a scene, use "Control a device" on the **Volume** feature.
+
+## Scene examples
+
+- Someone rings: **Show a message on the TV** "Someone is at the door".
+- Movie night: when **Application opened** is Netflix, dim the lights.
+- 8 p.m. news: when **Channel changed** to channel 1, set the volume to 30.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **Does not answer (off, or wrong address)**: check the address, and that the
+  decoder is on. A decoder found on the network is looked for again when it
+  stops answering (a new IP address).
+- **Answers, but not with the Bbox API**: something else answers on that
+  address and port, or the decoder does not offer the API (newer models).
+- **Refuses access: App ID and App Secret needed**: the decoder requires a
+  session; enter the credentials.
+- **No token from Bouygues Telecom**: the credentials are wrong, or the
+  Bouygues cloud does not answer.
+- **Turn on does nothing**: Wake-on-LAN needs the decoder plugged in by
+  Ethernet in most cases, and its "network standby" enabled.
+- More details: run the integration with `LOG_LEVEL=debug`.
+
+## Limitations
+
+- **No remote keys, no channel change, no standby**: the Bbox API has none.
+  The Bbox Miami is an Android TV decoder: the **Android TV Remote**
+  integration of the Gladys store sends the keys of the remote (channels,
+  arrows, standby) with the Android TV protocol, and works alongside this one.
+- The power state is "answers on the network": a decoder in light standby may
+  still answer, and show as on.
+- One decoder per installation.
+- The App ID and App Secret are given by Bouygues Telecom: the integration
+  cannot provide them. The official SDKs open a session for every call, so many
+  decoders probably require them, and Bouygues Telecom may no longer issue new
+  ones: without them, such a decoder stays at "App ID and App Secret needed".
+- Not affiliated with Bouygues Telecom. Bbox is a trademark of Bouygues
+  Telecom.
