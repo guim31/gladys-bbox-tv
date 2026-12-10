@@ -9,7 +9,7 @@ import { normalizeConfig, parseDecoderUrl, parseMac } from '../src/config.js';
 import { FEATURE_KEYS } from '../src/devices.js';
 import { TRIGGERS, pickDecoder } from '../src/hub.js';
 import { ActionFailure } from '../src/texts.js';
-import { CREDENTIALS } from './helpers/fakeBbox.js';
+import { CREDENTIALS, fixture } from './helpers/fakeBbox.js';
 import {
   FakeBbox,
   MDNS_ANSWER,
@@ -398,4 +398,99 @@ test('the decoder answering something else is not the Bbox API', async (t) => {
   await w.gladys.connect();
   await w.app.ready;
   assert.match(w.hub.connectionStatus().message.en, /not with the Bbox API/);
+});
+
+// --- Review findings ---------------------------------------------------------------
+
+test('turn on right after one missed reading sends the Wake-on-LAN', async (t) => {
+  const w = await world(t, {
+    config: { decoder_address: '192.0.2.30', mac_address: 'aa:bb:cc:dd:ee:0f' },
+  });
+  w.decoder.online = false; // turned off with the remote, no reading since
+  assert.equal(await w.hub.setPower(null, true), true);
+  assert.equal(w.fake.bodies('POST', '/network/wake').length, 1);
+});
+
+test('mDNS: a "bbox" service that is not the Bbox API is ignored', () => {
+  assert.equal(
+    pickDecoder([{ name: 'bbox-router', host: 'bbox.lan', addresses: ['192.0.2.1'], port: 80 }]),
+    null,
+  );
+});
+
+test('an address typed during a rediscovery scan wins', async (t) => {
+  const w = await world(t, {
+    config: { decoder_address: '' },
+    mdns: MDNS_ANSWER,
+    decoders: { [URL_1]: new FakeBbox(), [URL_2]: new FakeBbox({ channel: 7 }) },
+    timings: { rediscoverMs: 0 },
+  });
+  w.decoder.online = false;
+  await w.hub.pollAll();
+  const scan = w.gladys.scanNetwork.bind(w.gladys);
+  w.gladys.scanNetwork = async (...args) => {
+    // The user types an address while the core scans.
+    await w.hub.reconfigure(normalizeConfig({ decoder_address: '198.51.100.40', language: 'en' }));
+    return scan(...args);
+  };
+  await w.hub.pollAll();
+  assert.equal(w.hub.record.url, URL_2);
+  assert.equal(w.hub.config.discover, false);
+  w.gladys.scanNetwork = scan;
+  await w.hub.pollAll();
+  assert.equal(state(w, FEATURE_KEYS.CHANNEL), 7);
+});
+
+test('an application in front hides the channel /media still reports', async (t) => {
+  const w = await world(t);
+  w.decoder.media = () => fixture('media-live'); // the decoder keeps saying TF1
+  w.decoder.foreground = NETFLIX;
+  await w.hub.pollAll();
+  assert.equal(state(w, FEATURE_KEYS.CHANNEL), 0);
+  assert.equal(state(w, FEATURE_KEYS.CHANNEL_NAME), 'Netflix');
+});
+
+test('no false "application opened" when the list is missing, nor for the launcher', async (t) => {
+  const w = await world(t);
+  w.decoder.failPaths.set('/applications', 500);
+  await w.hub.pollAll();
+  w.decoder.failPaths.delete('/applications');
+  await w.hub.pollAll();
+  w.decoder.foreground = 'com.google.android.leanbacklauncher';
+  await w.hub.pollAll();
+  assert.deepEqual(w.fake.sceneEvents, []);
+});
+
+test('refused credentials: the Bouygues cloud is not asked at every reading', async (t) => {
+  const w = await world(t, {
+    decoders: { [URL_1]: new FakeBbox({ requireSession: true }) },
+    config: { decoder_address: '192.0.2.30', app_id: 'x', app_secret: 'y' },
+  });
+  for (let i = 0; i < 5; i += 1) {
+    await w.hub.pollAll();
+  }
+  assert.equal(w.network.tokenRequests, 1);
+});
+
+test('a read-only feature refuses the command in four languages', async (t) => {
+  const w = await world(t);
+  await failsWith(
+    w.hub.setValue(
+      { external_id: deviceId(w.gladys) },
+      { external_id: featureId(w.gladys, FEATURE_KEYS.CHANNEL) },
+      3,
+    ),
+    /cannot be controlled/,
+  );
+});
+
+test('the volume stays published while the decoder is off (heartbeat)', async (t) => {
+  const w = await world(t);
+  w.decoder.online = false;
+  await w.hub.pollAll();
+  await w.hub.pollAll();
+  const volumes = w.fake.states.filter(
+    (item) => item.device_feature_external_id === featureId(w.gladys, FEATURE_KEYS.VOLUME),
+  );
+  assert.equal(volumes.at(-1).state, 50);
 });

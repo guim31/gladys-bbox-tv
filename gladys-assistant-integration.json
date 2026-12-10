@@ -619,6 +619,26 @@
             "de": "Taste Einschalten ausblenden",
             "es": "Ocultar el botón Encender"
           }
+        },
+        {
+          "key": "hide_volume",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the volume buttons",
+            "fr": "Masquer les boutons de volume",
+            "de": "Lautstärketasten ausblenden",
+            "es": "Ocultar los botones de volumen"
+          }
+        },
+        {
+          "key": "hide_mute",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the Mute button",
+            "fr": "Masquer le bouton Muet",
+            "de": "Taste Stumm ausblenden",
+            "es": "Ocultar el botón Silencio"
+          }
         }
       ]
     },

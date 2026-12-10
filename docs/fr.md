@@ -78,7 +78,7 @@ badge indique « injoignable ».
 L'état du décodeur, la chaîne ou l'application à l'écran, le volume, et les
 boutons **Volume −**, **Volume +** et **Muet**. Quand le décodeur est éteint,
 **Allumer** envoie le paquet Wake-on-LAN, si une adresse MAC est configurée
-(un réglage le masque).
+(un réglage le masque). Des réglages masquent aussi les boutons de volume et Muet.
 
 ### Applications Bbox
 
@@ -94,7 +94,7 @@ cochée ; un nom que le décodeur ne connaît pas est signalé sous les boutons.
   numéro de chaîne, chaîne, numéro de la chaîne précédente, chaîne précédente.
 - **Application ouverte** : une application passe au premier plan. Filtres :
   le décodeur, le nom exact de l'application. Variables : nom du décodeur,
-  application, paquet Android.
+  application, paquet Android. Le lanceur Android TV ne compte pas.
 
 La première lecture après un démarrage n'est pas un événement.
 
@@ -142,5 +142,8 @@ fonctionnalité **Volume**.
   légère peut encore répondre, et paraître allumé.
 - Un seul décodeur par installation.
 - L'App ID et l'App Secret sont fournis par Bouygues Telecom : l'intégration
-  ne peut pas les fournir.
+  ne peut pas les fournir. Les SDK officiels ouvrent une session pour chaque
+  appel : beaucoup de décodeurs les exigent sans doute, et Bouygues Telecom n'en
+  délivre peut-être plus : sans eux, un tel décodeur reste sur « App ID et App
+  Secret nécessaires ».
 - Sans lien avec Bouygues Telecom. Bbox est une marque de Bouygues Telecom.

@@ -38,6 +38,9 @@ export const ERROR_KINDS = Object.freeze({
 const SESSION_MAX_AGE_MS = 50 * 60_000;
 // When the cloud does not say how long its token lasts.
 const DEFAULT_TOKEN_MS = 60 * 60_000;
+// After a refused or failed token request, wait this long before asking the
+// Bouygues cloud again (the readings run every few seconds).
+const TOKEN_RETRY_MS = 5 * 60_000;
 
 export class BboxError extends Error {
   constructor(kind, message, { cause, status } = {}) {
@@ -69,6 +72,7 @@ export class BboxClient {
     this.now = now ?? (() => Date.now());
     this.timeoutMs = timeoutMs;
     this.token = null; // { value, until }
+    this.tokenFailure = null; // { error, until }
     this.session = null; // { value, until }
   }
 
@@ -93,6 +97,18 @@ export class BboxClient {
     if (this.token && this.now() < this.token.until) {
       return this.token.value;
     }
+    if (this.tokenFailure && this.now() < this.tokenFailure.until) {
+      throw this.tokenFailure.error;
+    }
+    try {
+      return await this.requestToken();
+    } catch (err) {
+      this.tokenFailure = { error: err, until: this.now() + TOKEN_RETRY_MS };
+      throw err;
+    }
+  }
+
+  async requestToken() {
     let answer;
     try {
       answer = await this.request(TOKEN_URL, {
@@ -123,6 +139,7 @@ export class BboxClient {
         ? validity - 60_000
         : this.now() + DEFAULT_TOKEN_MS;
     this.token = { value, until };
+    this.tokenFailure = null;
     return value;
   }
 

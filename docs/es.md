@@ -79,7 +79,7 @@ distintivo indica «inaccesible».
 El estado del decodificador, el canal o la aplicación en pantalla, el volumen,
 y los botones **Volumen −**, **Volumen +** y **Silencio**. Mientras el
 decodificador está apagado, **Encender** envía el paquete Wake-on-LAN, si hay
-una dirección MAC configurada (un ajuste lo oculta).
+una dirección MAC configurada (un ajuste lo oculta). Otros ajustes ocultan los botones de volumen y Silencio.
 
 ### Aplicaciones Bbox
 
@@ -96,7 +96,7 @@ marcada; un nombre que el decodificador no conoce se indica bajo los botones.
   anterior.
 - **Aplicación abierta**: una aplicación pasa a primer plano. Filtros: el
   decodificador, el nombre exacto de la aplicación. Variables: nombre del
-  decodificador, aplicación, paquete Android.
+  decodificador, aplicación, paquete Android. El lanzador de Android TV no cuenta.
 
 La primera lectura tras un arranque no es un evento.
 
@@ -144,5 +144,8 @@ función **Volumen**.
   ligera puede seguir respondiendo y parecer encendido.
 - Un decodificador por instalación.
 - El App ID y el App Secret los da Bouygues Telecom: la integración no puede
-  proporcionarlos.
+  proporcionarlos. Los SDK oficiales abren una sesión en cada llamada:
+  probablemente muchos decodificadores los exigen, y puede que Bouygues Telecom
+  ya no los conceda. Sin ellos, ese decodificador se queda en «se necesitan App
+  ID y App Secret».
 - Sin relación con Bouygues Telecom. Bbox es una marca de Bouygues Telecom.

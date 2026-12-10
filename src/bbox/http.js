@@ -22,6 +22,8 @@ export async function httpRequest(
       method,
       headers: { accept: 'application/json', ...headers },
       body,
+      // Never follow a redirection: the token request carries the App Secret.
+      redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     });
     raw = await response.arrayBuffer();

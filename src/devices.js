@@ -162,8 +162,8 @@ export const FEATURES = [
       min: 0,
       max: 100,
     },
-    // Off: the last volume read stays, nothing new to say.
-    value: (snapshot) => (snapshot.state === 'on' ? snapshot.volume : null),
+    // Off: the last volume read stays (republished for the heartbeat).
+    value: (snapshot) => snapshot.volume,
   },
   push(FEATURE_KEYS.VOLUME_UP, TELEVISION.VOLUME_UP),
   push(FEATURE_KEYS.VOLUME_DOWN, TELEVISION.VOLUME_DOWN),

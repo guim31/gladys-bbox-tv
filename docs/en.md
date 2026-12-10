@@ -76,7 +76,7 @@ shows "unreachable".
 The decoder state, the channel or the application on screen, the volume, and
 the **Volume −**, **Volume +** and **Mute** buttons. While the decoder is off,
 **Turn on** sends the Wake-on-LAN packet, when a MAC address is configured
-(a setting hides it).
+(a setting hides it). Settings also hide the volume buttons and Mute.
 
 ### Bbox applications
 
@@ -92,7 +92,7 @@ name the decoder does not know is listed under the buttons.
   channel, previous channel number, previous channel.
 - **Application opened**: an application comes to the foreground. Filters: the
   decoder, the exact name of the application. Variables: decoder name,
-  application, Android package.
+  application, Android package. The Android TV launcher does not count.
 
 The first reading after a start is not an event.
 
@@ -136,6 +136,8 @@ To set the volume in a scene, use "Control a device" on the **Volume** feature.
   still answer, and show as on.
 - One decoder per installation.
 - The App ID and App Secret are given by Bouygues Telecom: the integration
-  cannot provide them.
+  cannot provide them. The official SDKs open a session for every call, so many
+  decoders probably require them, and Bouygues Telecom may no longer issue new
+  ones: without them, such a decoder stays at "App ID and App Secret needed".
 - Not affiliated with Bouygues Telecom. Bbox is a trademark of Bouygues
   Telecom.

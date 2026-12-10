@@ -33,10 +33,10 @@ const ACTIVE_ICON = 'check-circle';
 
 export const TEXT = {
   pick: {
-    en: 'No Bbox decoder yet: enter its address in the configuration of the integration.',
-    fr: "Aucun décodeur Bbox pour le moment : saisissez son adresse dans la configuration de l'intégration.",
-    de: 'Noch kein Bbox-Decoder: Gib seine Adresse in der Konfiguration der Integration ein.',
-    es: 'Aún no hay decodificador Bbox: introduzca su dirección en la configuración de la integración.',
+    en: 'No Bbox decoder yet: enter its address in the configuration of the integration, or run a search.',
+    fr: "Aucun décodeur Bbox pour le moment : saisissez son adresse dans la configuration de l'intégration, ou lancez une recherche.",
+    de: 'Noch kein Bbox-Decoder: Gib seine Adresse in der Konfiguration der Integration ein oder starte eine Suche.',
+    es: 'Aún no hay decodificador Bbox: introduzca su dirección en la configuración de la integración o lance una búsqueda.',
   },
   noApps: {
     en: 'The applications are read when the decoder is on.',
@@ -158,11 +158,15 @@ export function remoteButtons(hub, record, settings, language) {
   if (record.snapshot.state !== 'on' && hub.config.mac && !settings?.hide_power) {
     buttons.push(button(t(TEXT.turnOn, language), 'power', REMOTE_ACTIONS.POWER));
   }
-  buttons.push(
-    button(t(TEXT.volumeDown, language), 'volume-1', REMOTE_ACTIONS.VOLUME_DOWN),
-    button(t(TEXT.volumeUp, language), 'volume-2', REMOTE_ACTIONS.VOLUME_UP),
-    button(t(TEXT.mute, language), 'volume-x', REMOTE_ACTIONS.MUTE),
-  );
+  if (!settings?.hide_volume) {
+    buttons.push(
+      button(t(TEXT.volumeDown, language), 'volume-1', REMOTE_ACTIONS.VOLUME_DOWN),
+      button(t(TEXT.volumeUp, language), 'volume-2', REMOTE_ACTIONS.VOLUME_UP),
+    );
+  }
+  if (!settings?.hide_mute) {
+    buttons.push(button(t(TEXT.mute, language), 'volume-x', REMOTE_ACTIONS.MUTE));
+  }
   return buttons;
 }
 
@@ -241,18 +245,11 @@ async function getApps(hub, { settings, language = 'en' }) {
       }),
     );
   });
+  // The decoder row of the remote (errors included), with the app on screen.
+  const [stateRow] = statusRows(hub, record, language);
+  const app = record.snapshot.state === 'on' ? describeApp(record.snapshot, language) : null;
   const components = [
-    {
-      type: 'status',
-      items: [
-        {
-          label: fit(hub.name(), 40),
-          icon: record.snapshot.state === 'on' ? 'tv' : 'power',
-          value: fit(describeApp(record.snapshot, language) ?? t(STATE_TEXT.unknown, language), 40),
-          color: record.snapshot.state === 'on' ? WIDGET_COLORS.SUCCESS : WIDGET_COLORS.NEUTRAL,
-        },
-      ],
-    },
+    { type: 'status', items: [app ? { ...stateRow, value: fit(app, 40) } : stateRow] },
     ...buttons,
   ];
   if (unknown.length) {

@@ -77,7 +77,7 @@ sein Badge zeigt „nicht erreichbar“.
 Der Status des Decoders, der Sender oder die App auf dem Bildschirm, die
 Lautstärke und die Tasten **Leiser**, **Lauter** und **Stumm**. Solange der
 Decoder aus ist, sendet **Einschalten** das Wake-on-LAN-Paket, wenn eine
-MAC-Adresse eingetragen ist (eine Einstellung blendet die Taste aus).
+MAC-Adresse eingetragen ist (eine Einstellung blendet die Taste aus). Weitere Einstellungen blenden die Lautstärketasten und Stumm aus.
 
 ### Bbox-Apps
 
@@ -93,7 +93,7 @@ ist abgehakt; ein Name, den der Decoder nicht kennt, steht unter den Tasten.
   Decoders, Sendernummer, Sender, Nummer des vorherigen Senders, vorheriger
   Sender.
 - **App geöffnet**: Eine App kommt in den Vordergrund. Filter: der Decoder, der
-  genaue Name der App. Variablen: Name des Decoders, App, Android-Paket.
+  genaue Name der App. Variablen: Name des Decoders, App, Android-Paket. Der Android-TV-Launcher zählt nicht.
 
 Der erste Lesevorgang nach einem Start ist kein Ereignis.
 
@@ -141,6 +141,9 @@ Funktion **Lautstärke**.
   Standby kann noch antworten und als an erscheinen.
 - Ein Decoder pro Installation.
 - App ID und App Secret vergibt Bouygues Telecom: Die Integration kann sie
-  nicht bereitstellen.
+  nicht bereitstellen. Die offiziellen SDKs öffnen für jeden Aufruf eine
+  Sitzung: Viele Decoder verlangen sie wohl, und Bouygues Telecom vergibt
+  vielleicht keine neuen mehr. Ohne sie bleibt ein solcher Decoder bei „App ID
+  und App Secret nötig“.
 - Nicht mit Bouygues Telecom verbunden. Bbox ist eine Marke von Bouygues
   Telecom.

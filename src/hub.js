@@ -13,6 +13,7 @@
 import { DEVICE_TRANSPORTS, createLogger } from '@gladysassistant/integration-sdk';
 import { BboxClient, BboxError, ERROR_KINDS } from './bbox/client.js';
 import {
+  LIVE_TV_PACKAGE,
   findApplication,
   foregroundApp,
   parseApplications,
@@ -53,6 +54,12 @@ export const TRIGGERS = Object.freeze({
   APP_OPENED: 'app_opened',
 });
 
+// Launchers shown between two applications: not an "application opened".
+const QUIET_PACKAGES = new Set([
+  'com.google.android.leanbacklauncher',
+  'com.google.android.tvlauncher',
+]);
+
 // The mDNS service the decoder announces its API with (BboxLab SDKs).
 export const MDNS_SERVICE = '_http._tcp';
 
@@ -84,7 +91,9 @@ export const UNMUTE_VOLUME = 20;
 export function pickDecoder(services = []) {
   const candidates = [];
   for (const service of Array.isArray(services) ? services : []) {
-    if (!/bbox/i.test(`${service?.name ?? ''} ${service?.host ?? ''}`)) {
+    // The official SDKs keep the services named "Bboxapi…" only: the Bbox
+    // router or another "bbox" device may announce _http._tcp too.
+    if (!/^bboxapi/i.test(service?.name ?? '')) {
       continue;
     }
     const address = (service.addresses ?? []).find((item) => /^\d{1,3}(\.\d{1,3}){3}$/.test(item));
@@ -227,6 +236,7 @@ export class DecoderHub {
       followUpTimer: null,
       // The volume before "mute", kept across a new address.
       mutedVolume: previous?.mutedVolume ?? null,
+      volumeCommands: 0,
     };
   }
 
@@ -326,6 +336,9 @@ export class DecoderHub {
     }
     this.gladys.forgetPublishedStates(device.external_id);
     await this.publishStates(this.record);
+    // The badge sent before the device existed may have been dropped too.
+    this.transport = null;
+    await this.publishTransports();
     this.refreshWidgets();
   }
 
@@ -365,6 +378,8 @@ export class DecoderHub {
   }
 
   async read(record) {
+    // A volume command during this reading makes its volume stale.
+    const commandsBefore = record.volumeCommands;
     let media;
     try {
       media = await record.client.getMedia();
@@ -378,9 +393,10 @@ export class DecoderHub {
     // them still answers, and keeps the values it gave before.
     const volume = await this.optional(record, 'volume', () => record.client.getVolume());
     const apps = await this.optional(record, 'applications', () => record.client.getApplications());
+    const stale = volume === undefined || record.volumeCommands !== commandsBefore;
     return this.applyReading(record, {
       channel: parseMedia(media),
-      volume: volume === undefined ? record.snapshot.volume : parseVolume(volume),
+      volume: stale ? record.snapshot.volume : parseVolume(volume),
       apps: apps === undefined ? null : parseApplications(apps),
     });
   }
@@ -416,15 +432,18 @@ export class DecoderHub {
       record.apps = reading.apps;
     }
     const app = reading.apps ? foregroundApp(reading.apps) : record.snapshot.app;
+    // An application in front of the live TV hides the channel, whatever
+    // /media still says.
+    const hidden = app && app.packageName !== LIVE_TV_PACKAGE;
     const previous = record.snapshot;
     const next = {
       state: 'on',
-      channel: reading.channel,
+      channel: hidden ? null : reading.channel,
       volume: reading.volume,
       app: app ? { name: app.name, packageName: app.packageName } : null,
     };
     record.snapshot = next;
-    await this.transitions(record, previous, next);
+    await this.transitions(record, previous, next, { appsKnown: Boolean(reading.apps) });
     await this.publishStates(record);
     return this.widgetView(previous) !== this.widgetView(next);
   }
@@ -462,6 +481,10 @@ export class DecoderHub {
     ) {
       // Found on the network once: it may have a new address.
       await this.discover();
+      // The configuration may have changed during the scan.
+      if (record.dropped || this.record !== record || !this.config.discover) {
+        return false;
+      }
       if (this.discoveredUrl !== record.url) {
         this.useUrl(this.discoveredUrl);
         await this.publishDevices();
@@ -483,13 +506,15 @@ export class DecoderHub {
   }
 
   /** Scene events of a reading: live channel changed, application opened. */
-  async transitions(record, previous, next) {
+  async transitions(record, previous, next, { appsKnown = true } = {}) {
     const channel = next.channel;
     const app = next.app;
     if (previous.state === null) {
       // The first reading tells where we are, it is not an event.
       record.lastChannel = channel ?? record.lastChannel;
-      record.lastApp = app?.packageName ?? null;
+      if (appsKnown) {
+        record.lastApp = app?.packageName ?? null;
+      }
       return;
     }
     if (channel && channel.number !== record.lastChannel?.number) {
@@ -502,10 +527,15 @@ export class DecoderHub {
         previous_channel_name: before?.name ?? null,
       });
     }
+    if (!appsKnown) {
+      // No application list this time: nothing to compare.
+      return;
+    }
     const appPackage = app?.packageName ?? null;
     if (appPackage !== record.lastApp) {
       record.lastApp = appPackage;
-      if (app) {
+      // The launcher between two apps is not an app the user opens.
+      if (app && !QUIET_PACKAGES.has(app.packageName)) {
         await this.fire(TRIGGERS.APP_OPENED, {
           application: app.name,
           package: app.packageName,
@@ -530,6 +560,9 @@ export class DecoderHub {
   // --- Publishing to Gladys --------------------------------------------------
 
   async publishStates(record) {
+    if (record.dropped) {
+      return;
+    }
     const states = featureStates(this.gladys, record.snapshot, this.config.language);
     if (states.length === 0) {
       return;
@@ -644,8 +677,12 @@ export class DecoderHub {
 
   /** The user-facing failure of a Bbox API error. */
   failure(err) {
-    if (!(err instanceof BboxError)) {
+    if (err instanceof ActionFailure) {
       return err;
+    }
+    if (!(err instanceof BboxError)) {
+      logger.error('Command failed', err);
+      return new ActionFailure(ACTION_TEXT.failed);
     }
     if (err.kind === ERROR_KINDS.UNREACHABLE) {
       return new ActionFailure(ACTION_TEXT.offline);
@@ -674,7 +711,9 @@ export class DecoderHub {
     return this.exclusive(record, async () => {
       await record.polling?.catch(() => {});
       await this.afterChanges(await this.poll(record));
-      const isOn = record.snapshot.state === 'on';
+      // A missed reading leaves the state "on" until the second one: only a
+      // reading that just succeeded says the decoder is on.
+      const isOn = !record.error && record.snapshot.state === 'on';
       if (isOn === on) {
         return false;
       }
@@ -698,7 +737,11 @@ export class DecoderHub {
 
   /** Set the volume (0 to 100) and show it at once. */
   async applyVolume(record, volume) {
+    record.volumeCommands += 1;
     await this.api(() => record.client.setVolume(volume));
+    if (record.dropped) {
+      return;
+    }
     record.snapshot = { ...record.snapshot, volume };
     await this.publishStates(record);
     this.scheduleFollowUp(record);
@@ -806,7 +849,7 @@ export class DecoderHub {
         ? featureOf(this.gladys, feature.external_id)
         : null;
     if (!definition || definition.definition.read_only) {
-      throw new Error(`Feature ${feature.external_id} cannot be controlled`);
+      throw new ActionFailure(ACTION_TEXT.notControllable);
     }
     switch (definition.key) {
       case FEATURE_KEYS.POWER:
@@ -825,7 +868,7 @@ export class DecoderHub {
         await this.toggleMute(device.external_id);
         break;
       default:
-        throw new Error(`Feature ${feature.external_id} cannot be controlled`);
+        throw new ActionFailure(ACTION_TEXT.notControllable);
     }
   }
 

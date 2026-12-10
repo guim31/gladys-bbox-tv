@@ -68,6 +68,8 @@ test('remote: the name given in Gladys, and "Turn on" when off with a MAC addres
   );
   const hidden = await content(w, 'remote', { hide_power: true });
   assert.equal(buttons(hidden)[0].action.key, 'volume_down');
+  const bare = await content(w, 'remote', { hide_power: true, hide_volume: true, hide_mute: true });
+  assert.equal(buttons(bare).length, 0);
   const ack = await w.fake.widgetAction('remote', 'power');
   assert.equal(ack.success, true, ack.error);
   assert.match(ack.data.message.en, /Wake-on-LAN sent/);

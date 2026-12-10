@@ -39,10 +39,10 @@ export const INIT_FAILED = {
 
 export const CONNECTION_TEXT = {
   notFound: {
-    en: 'No Bbox decoder found on the network: enter its IP address in the configuration.',
-    fr: 'Aucun décodeur Bbox trouvé sur le réseau : saisissez son adresse IP dans la configuration.',
-    de: 'Kein Bbox-Decoder im Netzwerk gefunden: Gib seine IP-Adresse in der Konfiguration ein.',
-    es: 'No se ha encontrado ningún decodificador Bbox en la red: introduzca su dirección IP en la configuración.',
+    en: 'No Bbox decoder found on the network: enter its IP address in the configuration, or search again in Discovery.',
+    fr: 'Aucun décodeur Bbox trouvé sur le réseau : saisissez son adresse IP dans la configuration, ou relancez la recherche dans Découverte.',
+    de: 'Kein Bbox-Decoder im Netzwerk gefunden: Gib seine IP-Adresse in der Konfiguration ein oder suche erneut unter Erkennung.',
+    es: 'No se ha encontrado ningún decodificador Bbox en la red: introduzca su dirección IP en la configuración o busque de nuevo en Descubrimiento.',
   },
   invalidAddress: {
     en: 'Address not understood, e.g. 192.168.1.20',
@@ -158,6 +158,18 @@ export const ACTION_TEXT = {
     fr: "Saisissez le nom d'une application.",
     de: 'Gib den Namen einer App ein.',
     es: 'Introduzca el nombre de una aplicación.',
+  },
+  notControllable: {
+    en: 'This feature cannot be controlled.',
+    fr: 'Cette fonctionnalité ne se commande pas.',
+    de: 'Diese Funktion lässt sich nicht steuern.',
+    es: 'Esta función no se puede controlar.',
+  },
+  failed: {
+    en: 'The command failed, check the integration logs.',
+    fr: "La commande a échoué, consultez les logs de l'intégration.",
+    de: 'Der Befehl ist fehlgeschlagen, sieh dir die Protokolle der Integration an.',
+    es: 'El comando ha fallado, consulte los registros de la integración.',
   },
   unknownAction: {
     en: 'Unknown button.',
